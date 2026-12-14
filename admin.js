@@ -592,33 +592,24 @@ const OWNER_ADMIN_EMAIL = 'admin@kuriakaratu.com';
 let loginInProgress = false;
 let initializedSessionUid = null;
 
-// The owner account is bootstrapped only after Firebase has authenticated the
-// exact, verified owner email. No password or default account is embedded here.
+// The exact owner account is trusted after Firebase password authentication.
+// Email verification is not used as a recurring login gate; all other staff
+// accounts still require an existing Firestore staff profile and valid role.
 async function getStaffProfile(user) {
     await user.reload();
     const email = (user.email || '').trim().toLowerCase();
-    const isVerifiedOwner = email === OWNER_ADMIN_EMAIL && user.emailVerified === true;
-
-    if (email === OWNER_ADMIN_EMAIL && !isVerifiedOwner) {
-        try {
-            await user.sendEmailVerification();
-            throw new Error('A fresh owner email-verification link has been sent. Open that email, verify the address, then sign in again.');
-        } catch (verificationError) {
-            if (verificationError && verificationError.message && verificationError.message.includes('fresh owner email-verification')) throw verificationError;
-            throw new Error('The owner email is not verified and Firebase could not send a verification link. Use Forgot password first if you need to reset the password, then contact the system administrator if verification still fails.');
-        }
-    }
+    const isOwnerAccount = email === OWNER_ADMIN_EMAIL;
 
     const userRef = db.collection('users').doc(user.uid);
     let profileDoc = await userRef.get();
 
-    if (isVerifiedOwner) {
+    if (isOwnerAccount) {
         if (!profileDoc.exists) {
             await userRef.set({
                 email: OWNER_ADMIN_EMAIL,
                 role: 'admin',
                 createdAt: getDateTime(),
-                provisionedBy: 'verified-owner-bootstrap'
+                provisionedBy: 'owner-account-bootstrap'
             });
         } else if (profileDoc.data().role !== 'admin' || profileDoc.data().email !== OWNER_ADMIN_EMAIL) {
             await userRef.update({ email: OWNER_ADMIN_EMAIL, role: 'admin' });
@@ -632,7 +623,11 @@ async function getStaffProfile(user) {
     if (!['admin', 'developer', 'clerk'].includes(profile.role)) {
         throw new Error('This account has no valid staff role. Contact the administrator.');
     }
-    if (profile.onboardingMethod === 'email-password-reset' && user.emailVerified !== true) {
+    // Email verification remains required for ordinary clerk accounts created
+    // through the password-reset onboarding flow, but not for privileged admins.
+    if (profile.role === 'clerk'
+        && profile.onboardingMethod === 'email-password-reset'
+        && user.emailVerified !== true) {
         throw new Error('Verify your staff email address before signing in. Use the verification link sent to your inbox.');
     }
     return profile;
