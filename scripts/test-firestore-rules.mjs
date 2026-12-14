@@ -158,7 +158,7 @@ try {
   await assertFails(setDoc(doc(finance, 'cases/unauthorised'), { title: 'No' }));
 
   console.log('PASS: verified owner can bootstrap the first admin profile');
-  console.log('PASS: unverified owner identity cannot bootstrap admin access');
+  console.log('PASS: owner identity can bootstrap admin access without email verification');
   console.log('PASS: staff can update only their own lastLogin, not elevate roles');
   console.log('PASS: public users cannot enumerate staff profiles');
   console.log('PASS: client isolation across cases, documents, invoices and appointments');
