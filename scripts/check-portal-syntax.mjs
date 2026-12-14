@@ -367,6 +367,8 @@ if (!adminJs.includes('crypto.getRandomValues(new Uint8Array(32))')
 } else console.log('PASS: new staff accounts receive an undisclosed random bootstrap password and password-setup email before first sign-in');
 if (!adminJs.includes("profile.role === 'clerk'")
     || !adminJs.includes("&& user.emailVerified !== true")
+    || !adminJs.includes("const isOwnerAccount = email === OWNER_ADMIN_EMAIL;")
+    || adminJs.includes("email === OWNER_ADMIN_EMAIL && user.emailVerified === true")
     || !fs.readFileSync('finance.html', 'utf8').includes("snap.data().onboardingMethod === 'email-password-reset' && cred.user.emailVerified !== true")
     || !fs.readFileSync('track.html', 'utf8').includes("profile.data().onboardingMethod==='email-password-reset'&&user.emailVerified!==true")) {
   failures++;
