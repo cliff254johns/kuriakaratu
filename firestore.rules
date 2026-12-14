@@ -11,7 +11,8 @@ service cloud.firestore {
     }
     // The exact owner email is the sole bootstrap identity. Firebase Auth
     // still verifies the password; the Firestore admin profile/role is persisted
-    // and email_verified is deliberately not a login prerequisite.
+    // and email_verified is deliberately not a login prerequisite. This applies
+    // only to the fixed owner identity; all other staff still need provisioned roles.
     function isOwnerAdmin() {
       return signedIn()
         && request.auth.token.email == 'admin@kuriakaratu.com';
