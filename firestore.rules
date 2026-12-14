@@ -9,12 +9,12 @@ service cloud.firestore {
     function role() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
-    // Only the verified, exact owner email can bootstrap the initial admin
-    // profile. The Firebase password remains the authentication factor.
+    // The exact owner email is the sole bootstrap identity. Firebase Auth
+    // still verifies the password; the Firestore admin profile/role is persisted
+    // and email_verified is deliberately not a login prerequisite.
     function isOwnerAdmin() {
       return signedIn()
-        && request.auth.token.email == 'admin@kuriakaratu.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email == 'admin@kuriakaratu.com';
     }
     function isAdminOrDeveloper() {
       return isOwnerAdmin() || (profileExists() && role() in ['admin', 'developer']);
@@ -43,8 +43,8 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdminOrDeveloper());
-      // The verified owner can create their own first admin profile. Admins
-      // can manage staff; other staff can update only their own lastLogin.
+      // The exact owner account can create its own first admin profile.
+      // Admins can manage staff; other staff can update only their own lastLogin.
       allow create: if isAdminOrDeveloper()
         || (isOwnerAdmin()
           && request.auth.uid == uid
