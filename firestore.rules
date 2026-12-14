@@ -23,7 +23,7 @@ service cloud.firestore {
       return profileExists() && role() in ['admin', 'developer', 'finance'];
     }
     function isLegalStaff() {
-      return profileExists() && role() in ['admin', 'developer', 'clerk'];
+      return isOwnerAdmin() || (profileExists() && role() in ['admin', 'developer', 'clerk']);
     }
     function accountExists() {
       return signedIn() && exists(/databases/$(database)/documents/clientAccounts/$(request.auth.uid));
