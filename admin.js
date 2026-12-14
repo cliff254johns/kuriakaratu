@@ -600,7 +600,13 @@ async function getStaffProfile(user) {
     const isVerifiedOwner = email === OWNER_ADMIN_EMAIL && user.emailVerified === true;
 
     if (email === OWNER_ADMIN_EMAIL && !isVerifiedOwner) {
-        throw new Error('Verify the owner email address before accessing the administrator account.');
+        try {
+            await user.sendEmailVerification();
+            throw new Error('A fresh owner email-verification link has been sent. Open that email, verify the address, then sign in again.');
+        } catch (verificationError) {
+            if (verificationError && verificationError.message && verificationError.message.includes('fresh owner email-verification')) throw verificationError;
+            throw new Error('The owner email is not verified and Firebase could not send a verification link. Use Forgot password first if you need to reset the password, then contact the system administrator if verification still fails.');
+        }
     }
 
     const userRef = db.collection('users').doc(user.uid);
@@ -2265,6 +2271,30 @@ function applyRoleGating() {
     const searchWrap = document.getElementById('globalSearchWrap');
     if (searchWrap) searchWrap.style.display = isFull ? '' : 'none';
 }
+
+// Owner/staff password recovery is performed by Firebase Auth; no credentials are stored in source.
+const loginResetBtn = document.getElementById('loginResetBtn');
+if (loginResetBtn) loginResetBtn.addEventListener('click', async () => {
+    const emailInput = document.getElementById('loginEmailInput');
+    const errorEl = document.getElementById('loginError');
+    const email = (emailInput && emailInput.value || '').trim();
+    if (!email) {
+        if (errorEl) errorEl.textContent = 'Enter your staff email address first, then request a reset link.';
+        if (emailInput) emailInput.focus();
+        return;
+    }
+    loginResetBtn.disabled = true;
+    if (errorEl) errorEl.textContent = 'Requesting a secure password-reset email…';
+    try {
+        await auth.sendPasswordResetEmail(email);
+        if (errorEl) errorEl.textContent = 'If an account exists for this address, Firebase has sent a password-reset link. Check your inbox and spam folder.';
+    } catch (error) {
+        console.error('Password reset request failed:', error);
+        if (errorEl) errorEl.textContent = 'Could not request a reset link. Check the email address and try again, or contact the system administrator.';
+    } finally {
+        loginResetBtn.disabled = false;
+    }
+});
 
 document.getElementById('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
