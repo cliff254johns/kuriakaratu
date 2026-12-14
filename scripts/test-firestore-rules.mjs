@@ -56,14 +56,16 @@ try {
     email: 'admin@kuriakaratu.com', email_verified: false
   }).firestore();
 
-  // Owner bootstrap is restricted to the exact verified owner identity.
+  // Owner bootstrap is restricted to the exact owner identity, not the
+  // optional Firebase email_verified profile flag.
   await assertSucceeds(setDoc(doc(owner, 'users/owner-1'), {
     email: 'admin@kuriakaratu.com', role: 'admin'
   }));
   await assertSucceeds(getDoc(doc(owner, 'cases/case-1')));
-  await assertFails(setDoc(doc(unverifiedOwner, 'users/owner-unverified'), {
+  await assertSucceeds(setDoc(doc(unverifiedOwner, 'users/owner-unverified'), {
     email: 'admin@kuriakaratu.com', role: 'admin'
   }));
+  await assertSucceeds(getDoc(doc(unverifiedOwner, 'cases/case-1')));
 
   // Staff can update their own last-login timestamp, but cannot elevate roles.
   await assertSucceeds(updateDoc(doc(clerk, 'users/clerk-1'), { lastLogin: '2026-11-20 10:00:00' }));
